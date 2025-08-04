@@ -1,0 +1,150 @@
+import fs from 'fs';
+import path from 'path';
+
+export class SampleSTLGenerator {
+  static generateToothCrown(): Buffer {
+    const triangles: Array<{
+      normal: [number, number, number];
+      vertices: [[number, number, number], [number, number, number], [number, number, number]];
+    }> = [];
+
+    const centerX = 0;
+    const centerY = 0;
+    const centerZ = 0;
+    const radiusBase = 4;
+    const radiusTop = 2;
+    const height = 6;
+    const segments = 20;
+
+    for (let i = 0; i < segments; i++) {
+      const angle1 = (i / segments) * 2 * Math.PI;
+      const angle2 = ((i + 1) / segments) * 2 * Math.PI;
+
+      const x1Base = centerX + Math.cos(angle1) * radiusBase;
+      const y1Base = centerY + Math.sin(angle1) * radiusBase;
+      const z1Base = centerZ;
+
+      const x2Base = centerX + Math.cos(angle2) * radiusBase;
+      const y2Base = centerY + Math.sin(angle2) * radiusBase;
+      const z2Base = centerZ;
+
+      const x1Top = centerX + Math.cos(angle1) * radiusTop;
+      const y1Top = centerY + Math.sin(angle1) * radiusTop;
+      const z1Top = centerZ + height;
+
+      const x2Top = centerX + Math.cos(angle2) * radiusTop;
+      const y2Top = centerY + Math.sin(angle2) * radiusTop;
+      const z2Top = centerZ + height;
+
+      const normal1 = this.calculateNormal(
+        [x1Base, y1Base, z1Base],
+        [x2Base, y2Base, z2Base],
+        [x1Top, y1Top, z1Top]
+      );
+
+      const normal2 = this.calculateNormal(
+        [x2Base, y2Base, z2Base],
+        [x2Top, y2Top, z2Top],
+        [x1Top, y1Top, z1Top]
+      );
+
+      triangles.push({
+        normal: normal1,
+        vertices: [
+          [x1Base, y1Base, z1Base],
+          [x2Base, y2Base, z2Base],
+          [x1Top, y1Top, z1Top]
+        ]
+      });
+
+      triangles.push({
+        normal: normal2,
+        vertices: [
+          [x2Base, y2Base, z2Base],
+          [x2Top, y2Top, z2Top],
+          [x1Top, y1Top, z1Top]
+        ]
+      });
+
+      const normalBottom = [0, 0, -1] as [number, number, number];
+      triangles.push({
+        normal: normalBottom,
+        vertices: [
+          [centerX, centerY, centerZ],
+          [x1Base, y1Base, z1Base],
+          [x2Base, y2Base, z2Base]
+        ]
+      });
+
+      const normalTop = [0, 0, 1] as [number, number, number];
+      triangles.push({
+        normal: normalTop,
+        vertices: [
+          [centerX, centerY, centerZ + height],
+          [x2Top, y2Top, z2Top],
+          [x1Top, y1Top, z1Top]
+        ]
+      });
+    }
+
+    return this.createBinarySTL(triangles);
+  }
+
+  private static calculateNormal(
+    v1: [number, number, number],
+    v2: [number, number, number],
+    v3: [number, number, number]
+  ): [number, number, number] {
+    const u = [v2[0] - v1[0], v2[1] - v1[1], v2[2] - v1[2]];
+    const v = [v3[0] - v1[0], v3[1] - v1[1], v3[2] - v1[2]];
+
+    const normal = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0]
+    ];
+
+    const length = Math.sqrt(normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2);
+    return [normal[0] / length, normal[1] / length, normal[2] / length];
+  }
+
+  private static createBinarySTL(triangles: Array<{
+    normal: [number, number, number];
+    vertices: [[number, number, number], [number, number, number], [number, number, number]];
+  }>): Buffer {
+    const header = Buffer.alloc(80);
+    header.write('Generated Tooth Crown Sample', 0, 'ascii');
+
+    const triangleCount = Buffer.alloc(4);
+    triangleCount.writeUInt32LE(triangles.length, 0);
+
+    const triangleBuffers: Buffer[] = [];
+
+    for (const triangle of triangles) {
+      const triangleBuffer = Buffer.alloc(50);
+      let offset = 0;
+
+      triangleBuffer.writeFloatLE(triangle.normal[0], offset); offset += 4;
+      triangleBuffer.writeFloatLE(triangle.normal[1], offset); offset += 4;
+      triangleBuffer.writeFloatLE(triangle.normal[2], offset); offset += 4;
+
+      for (const vertex of triangle.vertices) {
+        triangleBuffer.writeFloatLE(vertex[0], offset); offset += 4;
+        triangleBuffer.writeFloatLE(vertex[1], offset); offset += 4;
+        triangleBuffer.writeFloatLE(vertex[2], offset); offset += 4;
+      }
+
+      triangleBuffer.writeUInt16LE(0, offset);
+
+      triangleBuffers.push(triangleBuffer);
+    }
+
+    return Buffer.concat([header, triangleCount, ...triangleBuffers]);
+  }
+
+  static saveSampleFile(filePath: string): void {
+    const stlData = this.generateToothCrown();
+    fs.writeFileSync(filePath, stlData);
+    console.log(`Sample STL file generated: ${filePath}`);
+  }
+}

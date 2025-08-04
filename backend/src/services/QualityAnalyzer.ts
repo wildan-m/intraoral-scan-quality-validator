@@ -121,7 +121,7 @@ export class QualityAnalyzer {
       gaps: gaps.map(gap => ({
         position: gap.position as [number, number, number],
         size: gap.size,
-        severity: gap.size > 2.0 ? 'critical' : gap.size > 0.5 ? 'moderate' : 'minor' as const
+        severity: (gap.size > 2.0 ? 'critical' : gap.size > 0.5 ? 'moderate' : 'minor') as 'critical' | 'moderate' | 'minor'
       }))
     };
   }

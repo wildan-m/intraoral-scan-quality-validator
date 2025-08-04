@@ -40,41 +40,50 @@ This application directly supports:
 - Node.js 16+
 - npm or yarn
 
-### Installation
+### Quick Start
 
-1. Clone the repository
+1. **Install dependencies:**
 ```bash
-git clone https://github.com/wildan-m/intraoral-scan-quality-validator.git
-cd intraoral-scan-quality-validator
+# Backend
+cd backend && npm install
+
+# Frontend  
+cd ../frontend && npm install
 ```
 
-2. Install frontend dependencies
+2. **Start the application:**
 ```bash
-cd frontend
-npm install
+# Start backend (Terminal 1)
+./start-backend.sh
+
+# Start frontend (Terminal 2) 
+./start-frontend.sh
 ```
 
-3. Install backend dependencies
-```bash
-cd ../backend
-npm install
-```
+3. **Access the application:**
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:5000
 
-### Running the Application
+### Manual Installation
 
-1. Start the backend server
+If you prefer manual setup:
+
 ```bash
+# Backend
 cd backend
+npm install
+npm run build
 npm run dev
-```
 
-2. Start the frontend development server
-```bash
+# Frontend (in separate terminal)
 cd frontend
+npm install  
 npm start
 ```
 
-3. Open http://localhost:3000 in your browser
+### Testing with Sample Data
+
+A sample STL file is included in `sample-data/tooth-crown-sample.stl` for testing the quality analysis features.
 
 ## 📊 Quality Metrics
 
@@ -118,6 +127,63 @@ backend/           # Node.js Express server
 - **Manufacturing Ready**: CAD/CAM workflow integration
 - **Quality Assurance**: Comprehensive validation metrics
 
+## 🎯 Interview Demonstration Features
+
+This project showcases several key competencies relevant to the **Dandy Manufacturing Automation Software Engineer** position:
+
+### ✅ 3D Scanning & Point Cloud Processing
+- **Real-time point cloud visualization** using React Three Fiber
+- **STL/PLY file parsing** with custom algorithms  
+- **Point density analysis** for quality assessment
+- **Surface normal computation** for precision validation
+
+### ✅ Manufacturing Automation & OEE
+- **Quality scoring** based on dental-specific metrics
+- **Manufacturing readiness** validation (±0.1mm precision)
+- **Automated recommendations** for scan improvements
+- **Performance monitoring** and reporting systems
+
+### ✅ SDK Development & Integration  
+- **RESTful API** for scan processing
+- **WebSocket integration** for real-time feedback
+- **Modular architecture** supporting multiple file formats
+- **Export capabilities** for CAD/CAM workflows
+
+### ✅ Cross-functional Collaboration
+- **Component-based architecture** for team development
+- **TypeScript implementation** for code reliability
+- **Comprehensive documentation** for knowledge transfer
+- **Scalable design patterns** for enterprise deployment
+
+## 🔍 Technical Deep Dive
+
+### Point Cloud Quality Analysis
+- **Density Calculation**: Analyzes point distribution per mm²
+- **Coverage Assessment**: Detects gaps and incomplete regions
+- **Precision Metrics**: Validates ±0.1mm accuracy requirements
+- **Manufacturing Compatibility**: Ensures CAD/CAM readiness
+
+### Real-Time Processing Pipeline
+1. **File Upload** → STL/PLY parsing
+2. **Analysis** → Point cloud processing  
+3. **Visualization** → 3D rendering with quality overlays
+4. **Reporting** → Comprehensive quality assessment
+5. **Export** → Manufacturing-ready documentation
+
+## 🚀 Performance Highlights
+
+- **Sub-2-minute processing** for typical intraoral scans
+- **Real-time 3D visualization** with WebGL optimization
+- **Precision validation** meeting dental manufacturing standards
+- **Scalable architecture** supporting high-throughput workflows
+
+## 🛠️ Technologies Demonstrated
+
+**Frontend**: React, TypeScript, Three.js, React Three Fiber, Socket.io
+**Backend**: Node.js, Express, TypeScript, WebSocket, Multer
+**Analysis**: Custom point cloud algorithms, STL parsing, quality metrics
+**Architecture**: RESTful APIs, real-time communication, modular design
+
 ---
 
-*Built as a demonstration of advanced 3D scanning technology and manufacturing automation expertise.*
+*This project demonstrates comprehensive expertise in 3D scanning technology, manufacturing automation, and software engineering practices directly applicable to Dandy's dental manufacturing platform.*

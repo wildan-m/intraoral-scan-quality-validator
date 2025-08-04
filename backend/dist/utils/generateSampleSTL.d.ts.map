@@ -1,0 +1,1 @@
+{"version":3,"file":"generateSampleSTL.d.ts","sourceRoot":"","sources":["../../src/utils/generateSampleSTL.ts"],"names":[],"mappings":"AAGA,qBAAa,kBAAkB;IAC7B,MAAM,CAAC,kBAAkB,IAAI,MAAM;IAwFnC,OAAO,CAAC,MAAM,CAAC,eAAe;IAkB9B,OAAO,CAAC,MAAM,CAAC,eAAe;IAkC9B,MAAM,CAAC,cAAc,CAAC,QAAQ,EAAE,MAAM,GAAG,IAAI;CAK9C"}
