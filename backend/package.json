@@ -1,0 +1,35 @@
+{
+  "name": "intraoral-scan-backend",
+  "version": "1.0.0",
+  "description": "Backend server for Real-Time Intraoral Scan Quality Validator",
+  "main": "dist/server.js",
+  "scripts": {
+    "start": "node dist/server.js",
+    "dev": "ts-node src/server.ts",
+    "build": "tsc",
+    "watch": "tsc -w"
+  },
+  "keywords": [
+    "dental",
+    "3d-scanning",
+    "point-cloud",
+    "quality-analysis",
+    "manufacturing"
+  ],
+  "author": "Wildan Muhlis",
+  "license": "MIT",
+  "dependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.2.0",
+    "@types/ws": "^8.18.1",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "socket.io": "^4.8.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.2",
+    "ws": "^8.18.3"
+  }
+}
