@@ -1,0 +1,272 @@
+# Dandy Interview Preparation Guide
+## Manufacturing Automation Software Engineer Position
+
+**Interview Details:**
+- **Date:** Wednesday, August 6, 2025 at 11:30 AM - 12:00 PM (Asia/Jakarta)
+- **Interviewer:** Adrian Looi (Hiring Manager)
+- **Company:** Dandy
+- **Format:** Google Meet
+
+---
+
+## 🏢 Company Overview & Mission
+
+### About Dandy
+- **Industry:** Digital dental technology transforming the $200B+ dental industry
+- **Mission:** Building the operating system for dental offices globally through technology
+- **Stage:** Series B company (raised $172.42M total funding)
+- **Team Size:** 767 employees
+- **Key Investors:** Inspired Capital, Greenoaks, Addition, Primary Venture Partners
+- **Achievement:** Over 2 million people have Dandy products in their mouth
+- **Revenue:** Exceeded $100M in first two years
+
+### Business Model
+- **Full-Service Digital Dental Lab:** End-to-end solution from scan to delivery
+- **Free Scanner Program:** Provides 3Shape Trios scanners to dental practices
+- **Platform Integration:** Combines scanning, CAD/CAM design, and manufacturing
+- **Product Range:** Crowns, bridges, dentures, implants, clear aligners, surgical guides
+
+---
+
+## 🎯 Role Deep Dive: Manufacturing Automation Software Engineer
+
+### Key Responsibilities
+1. **3D Scanning Platform Leadership**
+   - Lead technical development of 3D scanning technology
+   - Sustain and improve current scanning systems
+   - Own all software development for 3D scanning projects
+
+2. **Point Cloud & Data Management**
+   - Manipulate and process 3D point cloud data
+   - Stitch multiple point cloud datasets into unified models
+   - Compare point cloud data against CAD manufacturing designs
+
+3. **Automation & Manufacturing**
+   - Develop Proof of Concept 3D scanning machines
+   - Work with factory/quality teams to identify technology gaps
+   - Supervise OEE (Overall Equipment Effectiveness), yield, and manufacturing metrics
+   - Report on CpK, FMEA, and other quality metrics
+
+4. **Vendor & Cross-functional Collaboration**
+   - Engage with vendors for machine construction
+   - Partner with multiple teams across Dandy and equipment suppliers
+   - Travel internationally up to 15%
+
+### Technical Requirements Match with Your Profile
+
+**✅ Strong Matches:**
+- **5+ years Manufacturing Software Engineering:** You have 12+ years with extensive automation experience
+- **SDK Development:** Your API integration experience (SAP, iMIS, QuickBooks) directly translates
+- **Cross-functional Collaboration:** Proven track record with international clients and teams
+- **Problem-solving:** Your debugging skills across complex systems (Azure DevOps, AWS, etc.)
+- **Manufacturing Metrics:** Experience with performance monitoring and reporting systems
+
+**🎯 Areas to Highlight:**
+- **3D/Spatial Data:** Your work with Potree point cloud viewer and Three.js
+- **Automation Experience:** Lead Pulse high-performance API (9,000+ leads/minute)
+- **Manufacturing Systems:** Pertamina drilling analytics dashboard reducing reporting time
+- **Real-time Processing:** Experience with performance optimization and monitoring
+
+---
+
+## 🦷 Industry Context: Digital Dentistry Revolution
+
+### Market Dynamics
+- **Market Size:** Global dental CAD/CAM market reaching $3.58B by 2032 (11.6% CAGR)
+- **Technology Adoption:** 40.9% of dental practices in major markets using CAD/CAM 0-5 years
+- **Key Drivers:** 
+  - Rising dental disorders (64.9% US adults visit dentist annually)
+  - Demand for faster, more precise treatments
+  - Shift from manual to digital workflows
+
+### 3D Scanning in Dental Manufacturing
+**Current Challenges:**
+- Traditional impression methods are uncomfortable and time-consuming
+- Manual lab processes result in ill-fitting prosthetics
+- Inconsistent quality and high costs
+- Multiple appointments required
+
+**Digital Solution Benefits:**
+- **Precision:** Micron-level accuracy in 3D scanning
+- **Speed:** Same-day restorations possible
+- **Patient Experience:** No messy impressions, real-time visualization
+- **Quality Control:** Point cloud comparison with CAD designs for perfect fit
+
+### Technical Stack Context
+**3D Scanning Technologies:**
+- **Structured Light Scanning:** Used in intraoral scanners
+- **Point Cloud Processing:** Converting scan data to 3D models
+- **CAD/CAM Integration:** From digital impression to manufactured restoration
+- **Quality Control:** Point cloud registration and comparison
+
+---
+
+## 💡 Key Technical Topics to Discuss
+
+### 1. 3D Scanning & Point Cloud Processing
+**Concepts to Understand:**
+- **Point Cloud:** Collection of 3D coordinate points representing scanned surfaces
+- **Registration:** Aligning multiple point clouds into unified model
+- **Mesh Generation:** Converting point clouds to manufacturable 3D models
+- **Quality Assessment:** Measuring scan accuracy and completeness
+
+**Your Relevant Experience:**
+- Potree point cloud viewer enhancements (annotation search, visibility controls)
+- Three.js 3D graphics programming
+- SHP file processing for geospatial data
+- Complex data processing and visualization
+
+### 2. Manufacturing Automation & OEE
+**OEE Components:**
+- **Availability:** Equipment uptime (target: 90%+)
+- **Performance:** Speed efficiency vs. ideal cycle time (target: 95%+)
+- **Quality:** Good parts vs. total production (target: 99%+)
+- **World-class OEE:** 85%+ overall
+
+**Metrics You Can Discuss:**
+- Performance monitoring from Printerpix DevOps experience
+- Real-time data processing from Lead Pulse project
+- System optimization reducing processing time (3 days to minutes at Pertamina)
+
+### 3. SDK Development & Integration
+**Requirements Translation:**
+- Building SDKs to connect 3D scanners with custom applications
+- Data pipeline from scanner → processing → CAD comparison
+- Real-time feedback systems for scan quality
+
+**Your Experience:**
+- Multiple API integrations (SAP, iMIS, QuickBooks, Google APIs)
+- Real-time data processing systems
+- Custom plugin development (WordPress, MapSVG)
+
+---
+
+## 🎤 Interview Questions & STAR Responses
+
+### Technical Leadership Questions
+
+**Q: "Tell me about a time you led a complex technical project involving automation."**
+
+**STAR Response:**
+- **Situation:** Lead Pulse project required high-performance lead ingestion API handling 1,000+ submissions/minute
+- **Task:** Design scalable architecture with batch processing and monitoring
+- **Action:** Implemented Symfony 7.3 with RabbitMQ, Redis caching, achieving 9,000+ leads/minute throughput
+- **Result:** System exceeded performance requirements by 9x, established monitoring framework
+
+**Q: "How would you approach improving the accuracy of our 3D scanning system?"**
+
+**Key Points:**
+- Data quality assessment: Point cloud density, coverage analysis
+- Calibration optimization: Scanner hardware calibration procedures
+- Algorithm improvement: Enhanced stitching algorithms for multiple scans
+- Validation framework: Systematic comparison with ground truth CAD models
+- Continuous monitoring: Real-time quality metrics and feedback loops
+
+### Problem-Solving Scenarios
+
+**Q: "A 3D scanning machine is producing inconsistent results. How do you troubleshoot?"**
+
+**Systematic Approach:**
+1. **Data Analysis:** Examine point cloud outputs, identify patterns in failures
+2. **Hardware Validation:** Check scanner calibration, lighting conditions, mechanical stability
+3. **Software Investigation:** Review processing algorithms, SDK integration
+4. **Environmental Factors:** Assess ambient conditions, vibration, temperature
+5. **Process Documentation:** Create reproducible test cases, track metrics
+
+**Reference Your Experience:**
+- Debugging complex systems (Azure DevOps, AWS deployments)
+- Performance optimization (Lead Pulse throughput improvements)
+- Root cause analysis (Printerpix deployment failures)
+
+### Manufacturing & Quality Questions
+
+**Q: "How would you implement OEE monitoring for our 3D scanning equipment?"**
+
+**Implementation Strategy:**
+1. **Data Collection:** Real-time capture of scan events, durations, outcomes
+2. **Availability Tracking:** Monitor uptime, planned vs. unplanned downtime
+3. **Performance Metrics:** Scan cycle times vs. ideal, throughput analysis
+4. **Quality Assessment:** Success rates, rework requirements, defect tracking
+5. **Dashboard & Alerting:** Real-time visibility, automated notifications
+
+---
+
+## 🚀 Questions to Ask the Interviewer
+
+### Technical Direction
+1. "What are the biggest technical challenges in the current 3D scanning platform that you're hoping this role will address?"
+
+2. "How does Dandy's approach to point cloud processing differ from traditional dental scanning solutions?"
+
+3. "What metrics are you currently tracking for manufacturing effectiveness, and where do you see the most opportunity for improvement?"
+
+### Team & Growth
+4. "I noticed Dandy recently appointed Cong Yu as Head of Engineering and plans to triple engineering investment. How does this automation role fit into that growth strategy?"
+
+5. "What does success look like for this position in the first 6 months vs. the first year?"
+
+6. "How does the automation team collaborate with other engineering teams, particularly with the new AI-powered initiatives?"
+
+### Industry Impact
+7. "What's your vision for how 3D scanning technology will evolve in the dental industry over the next 3-5 years?"
+
+8. "How is Dandy positioning itself against traditional dental lab competitors and other digital dental companies?"
+
+---
+
+## 🎯 Key Value Propositions to Emphasize
+
+### Your Unique Strengths
+1. **Proven Automation Expertise:** 12+ years optimizing complex systems for performance and reliability
+2. **3D Technology Experience:** Hands-on work with point clouds, Three.js, and spatial data processing
+3. **Manufacturing Background:** Industrial experience with government and enterprise systems
+4. **International Collaboration:** Successfully managed projects with global teams and vendors
+5. **Performance Optimization:** Track record of dramatic improvements (3 days to minutes, 9x throughput)
+
+### Cultural Fit
+- **Innovation Mindset:** Personal projects with AI integration (MindBridge, MindLift)
+- **Problem-Solving Approach:** Systematic debugging and optimization methodology
+- **Continuous Learning:** Staying current with latest technologies (OpenAI, React Native, modern frameworks)
+- **Impact Focus:** Projects that improve user experience and business outcomes
+
+---
+
+## 📋 Pre-Interview Checklist
+
+### Technical Preparation
+- [ ] Review point cloud processing concepts and terminology
+- [ ] Understand OEE calculation and manufacturing metrics
+- [ ] Research dental CAD/CAM workflow basics
+- [ ] Prepare specific examples from your automation projects
+
+### Research
+- [ ] Watch Dandy overview video (mentioned in invitation)
+- [ ] Review recent company announcements and engineering hires
+- [ ] Understand competitive landscape in digital dentistry
+
+### Logistics
+- [ ] Test Google Meet connection and audio/video setup
+- [ ] Prepare backup phone connection (+1 916-633-0822, PIN: 492308515)
+- [ ] Have resume and project examples ready to reference
+- [ ] Prepare notebook for taking notes during the interview
+
+---
+
+## 🎯 Success Strategy
+
+### During the Interview
+1. **Lead with Impact:** Start responses with measurable outcomes from your projects
+2. **Bridge Experience:** Connect your background to dental manufacturing challenges
+3. **Show Technical Depth:** Demonstrate understanding of 3D scanning and automation principles
+4. **Ask Strategic Questions:** Show genuine interest in solving Dandy's specific challenges
+5. **Be Conversational:** This is as much about cultural fit as technical capability
+
+### Key Messages
+- You bring proven expertise in high-performance automation systems
+- Your 3D technology background translates directly to dental scanning applications
+- You understand manufacturing quality metrics and optimization
+- You're excited about transforming healthcare through technology innovation
+
+---
+
+**Remember:** This 30-minute conversation is about mutual fit. Show your expertise while learning about their specific challenges and goals. Your diverse background in automation, APIs, and system optimization positions you well for this role in the growing digital dentistry market.
