@@ -1,0 +1,400 @@
+.quality-dashboard {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dashboard-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.export-btn,
+.reset-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.export-btn {
+  background: #48bb78;
+  color: white;
+}
+
+.export-btn:hover {
+  background: #38a169;
+  transform: translateY(-1px);
+}
+
+.reset-btn {
+  background: #cbd5e0;
+  color: #4a5568;
+}
+
+.reset-btn:hover {
+  background: #a0aec0;
+  transform: translateY(-1px);
+}
+
+.dashboard-tabs {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tab {
+  flex: 1;
+  padding: 1rem;
+  border: none;
+  background: none;
+  color: #718096;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.tab:hover {
+  color: #4a5568;
+  background: rgba(102, 126, 234, 0.05);
+}
+
+.tab.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.overview-tab,
+.details-tab,
+.report-tab {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.overall-score {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.overall-score h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 1rem;
+}
+
+.score-circle {
+  width: 120px;
+  height: 120px;
+  border: 4px solid #e2e8f0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  position: relative;
+}
+
+.score-number {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2d3748;
+}
+
+.score-grade {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.metric-card {
+  background: rgba(102, 126, 234, 0.05);
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.metric-card h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 0.75rem;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.metric-range {
+  font-size: 0.8rem;
+  color: #718096;
+}
+
+.detail-section {
+  margin-bottom: 2rem;
+}
+
+.detail-section h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 1rem;
+}
+
+.completeness-score {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #667eea;
+  margin-bottom: 1rem;
+}
+
+.missing-regions h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e53e3e;
+  margin-bottom: 0.5rem;
+}
+
+.missing-regions ul {
+  list-style: none;
+  padding: 0;
+}
+
+.missing-regions li {
+  padding: 0.5rem;
+  background: #fed7d7;
+  color: #c53030;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+  text-transform: capitalize;
+}
+
+.gaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gap-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.gap-item.critical {
+  background: #fed7d7;
+  color: #c53030;
+}
+
+.gap-item.moderate {
+  background: #feebc8;
+  color: #dd6b20;
+}
+
+.gap-item.minor {
+  background: #f0fff4;
+  color: #38a169;
+}
+
+.gap-severity {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.no-gaps {
+  color: #38a169;
+  font-style: italic;
+}
+
+.precision-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.precision-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  background: rgba(102, 126, 234, 0.05);
+  border-radius: 6px;
+}
+
+.precision-item span:first-child {
+  font-weight: 500;
+  color: #4a5568;
+}
+
+.precision-item span:last-child {
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.report-header {
+  margin-bottom: 1.5rem;
+}
+
+.report-header h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+}
+
+.report-timestamp {
+  font-size: 0.85rem;
+  color: #718096;
+  margin: 0;
+}
+
+.report-summary h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.75rem;
+}
+
+.report-summary p {
+  line-height: 1.6;
+  color: #4a5568;
+  margin-bottom: 1.5rem;
+}
+
+.recommendations-section h5,
+.manufacturing-notes h5,
+.issues-section h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.75rem;
+}
+
+.recommendations-list,
+.notes-list,
+.issues-list {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 1.5rem;
+}
+
+.recommendations-list li,
+.notes-list li,
+.issues-list li {
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  line-height: 1.5;
+}
+
+.recommendations-list li {
+  background: #ebf8ff;
+  color: #2b6cb0;
+  border-left: 4px solid #3182ce;
+}
+
+.notes-list li.success {
+  background: #f0fff4;
+  color: #38a169;
+}
+
+.notes-list li.warning {
+  background: #feebc8;
+  color: #dd6b20;
+}
+
+.issues-list li {
+  background: #fed7d7;
+  color: #c53030;
+}
+
+.no-recommendations {
+  color: #38a169;
+  font-style: italic;
+  text-align: center;
+  padding: 2rem;
+  background: #f0fff4;
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-header {
+    padding: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .header-actions {
+    justify-content: stretch;
+  }
+  
+  .export-btn,
+  .reset-btn {
+    flex: 1;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .overview-tab,
+  .details-tab,
+  .report-tab {
+    padding: 1rem;
+  }
+  
+  .score-circle {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .score-number {
+    font-size: 1.25rem;
+  }
+  
+  .gap-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  
+  .precision-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+}
