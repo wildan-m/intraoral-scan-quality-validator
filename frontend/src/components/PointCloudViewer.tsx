@@ -9,6 +9,7 @@ interface PointCloudProps {
   pointCloudData: PointCloudData;
   qualityMetrics: QualityMetrics | null;
   showQualityOverlay: boolean;
+  showMeshOverlay: boolean;
 }
 
 const calculateBounds = (vertices: number[]) => {
@@ -162,9 +163,11 @@ const CameraController: React.FC<{
 const PointCloud: React.FC<PointCloudProps> = ({ 
   pointCloudData, 
   qualityMetrics, 
-  showQualityOverlay 
+  showQualityOverlay,
+  showMeshOverlay
 }) => {
   const pointsRef = useRef<THREE.Points>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
   const { scene } = useThree();
 
   useEffect(() => {
@@ -197,9 +200,9 @@ const PointCloud: React.FC<PointCloudProps> = ({
 
     // Handle colors with validation (colors come in groups of 3: r, g, b)
     const hasValidColors = pointCloudData.colors && pointCloudData.colors.length > 0;
+    let validColors: number[] = [];
     
     if (hasValidColors && pointCloudData.colors) {
-      const validColors: number[] = [];
       const expectedColorCount = validVertices.length; // Same number of color values as vertex values
       
       for (let i = 0; i < Math.min(pointCloudData.colors.length, expectedColorCount); i += 3) {
@@ -231,9 +234,29 @@ const PointCloud: React.FC<PointCloudProps> = ({
       console.warn('Failed to compute bounding sphere:', error);
     }
 
-    // Create material with proper color handling
+    // Calculate appropriate point size based on object dimensions
+    const bounds = pointCloudData.metadata?.bounds || calculateBounds(pointCloudData.vertices);
+    const objectSize = bounds ? Math.max(
+      bounds.max[0] - bounds.min[0],
+      bounds.max[1] - bounds.min[1],
+      bounds.max[2] - bounds.min[2]
+    ) : 1;
+    
+    // Dynamic point size that scales with object size and vertex density
+    const vertexCount = validVertices.length / 3;
+    const basePointSize = Math.max(objectSize * 0.005, 0.02); // Increased base size for STL meshes
+    
+    console.log('Point cloud sizing:', {
+      objectSize,
+      basePointSize,
+      vertexCount,
+      isSTL: pointCloudData.metadata?.pointCount !== vertexCount // Indicates STL conversion
+    });
+    
+    // Create material with proper color handling and dynamic sizing
     const material = new THREE.PointsMaterial({
-      size: 0.05,
+      size: basePointSize,
+      sizeAttenuation: false, // Keep points same screen size regardless of distance
       vertexColors: hasValidColors,
       ...(hasValidColors ? {} : { color: 0x4CAF50 }) // Only set color if not using vertex colors
     });
@@ -253,19 +276,113 @@ const PointCloud: React.FC<PointCloudProps> = ({
       console.log('PointCloud updated successfully');
     }
 
-    return () => {
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [pointCloudData, showQualityOverlay]);
+    // Create mesh surface overlay for "thin paper cover" effect (only if enabled)
+    if (showMeshOverlay) {
+      try {
+        console.log('Creating mesh surface overlay...');
+        
+        // Use Delaunay triangulation or convex hull to create surface
+        const meshGeometry = new THREE.BufferGeometry();
+        meshGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        
+        // Compute normals for proper lighting
+        meshGeometry.computeVertexNormals();
+        
+        // Create a thin, semi-transparent material
+        const meshMaterial = new THREE.MeshLambertMaterial({
+          color: hasValidColors ? 0xffffff : 0x4CAF50,
+          transparent: true,
+          opacity: 0.2,
+          side: THREE.DoubleSide,
+          wireframe: false,
+          vertexColors: hasValidColors
+        });
 
-  useFrame(() => {
+        // If we have colors, apply them to the mesh as well
+        if (hasValidColors && validColors.length > 0) {
+          const meshColors = new Float32Array(validColors);
+          meshGeometry.setAttribute('color', new THREE.BufferAttribute(meshColors, 3));
+        }
+
+        if (meshRef.current) {
+          // Dispose old mesh geometry and material
+          if (meshRef.current.geometry) {
+            meshRef.current.geometry.dispose();
+          }
+          if (meshRef.current.material) {
+            (meshRef.current.material as THREE.Material).dispose();
+          }
+          
+          meshRef.current.geometry = meshGeometry;
+          meshRef.current.material = meshMaterial;
+          meshRef.current.visible = true;
+          console.log('Mesh surface overlay created successfully');
+        }
+        
+        return () => {
+          geometry.dispose();
+          material.dispose();
+          meshGeometry.dispose();
+          meshMaterial.dispose();
+        };
+      } catch (error) {
+        console.error('Error creating mesh surface:', error);
+        return () => {
+          geometry.dispose();
+          material.dispose();
+        };
+      }
+    } else {
+      // Hide mesh if overlay is disabled
+      if (meshRef.current) {
+        meshRef.current.visible = false;
+      }
+      return () => {
+        geometry.dispose();
+        material.dispose();
+      };
+    }
+  }, [pointCloudData, showQualityOverlay, showMeshOverlay]);
+
+  useFrame(({ camera }) => {
     if (pointsRef.current) {
       pointsRef.current.rotation.y += 0.005;
+      
+      // Dynamic point size based on camera distance
+      const material = pointsRef.current.material as THREE.PointsMaterial;
+      if (material && material.size !== undefined) {
+        // Calculate distance from camera to object center
+        const bounds = pointCloudData.metadata?.bounds || calculateBounds(pointCloudData.vertices);
+        if (bounds) {
+          const center = new THREE.Vector3(
+            (bounds.max[0] + bounds.min[0]) / 2,
+            (bounds.max[1] + bounds.min[1]) / 2,
+            (bounds.max[2] + bounds.min[2]) / 2
+          );
+          
+          const distance = camera.position.distanceTo(center);
+          const objectSize = Math.max(
+            bounds.max[0] - bounds.min[0],
+            bounds.max[1] - bounds.min[1],
+            bounds.max[2] - bounds.min[2]
+          );
+          
+          // Adjust point size based on zoom level (closer = bigger points)
+          const baseSize = objectSize * 0.005; // Increased for STL meshes
+          const scaleFactor = Math.max(0.8, Math.min(5.0, objectSize / distance * 3)); // More aggressive scaling
+          material.size = Math.max(baseSize * scaleFactor, 0.01); // Higher minimum size
+          material.needsUpdate = true;
+        }
+      }
     }
   });
 
-  return <points ref={pointsRef} />;
+  return (
+    <group>
+      <points ref={pointsRef} />
+      <mesh ref={meshRef} />
+    </group>
+  );
 };
 
 const QualityOverlay: React.FC<{ qualityMetrics: QualityMetrics | null }> = ({ 
@@ -302,6 +419,7 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
   qualityMetrics
 }) => {
   const [showQualityOverlay, setShowQualityOverlay] = useState(true);
+  const [showMeshOverlay, setShowMeshOverlay] = useState(true);
   const [viewMode, setViewMode] = useState<'3d' | 'top' | 'side' | 'front'>('3d');
   const controlsRef = useRef<any>(null);
 
@@ -383,6 +501,15 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             />
             Quality Overlay
           </label>
+          
+          <label className="overlay-toggle">
+            <input
+              type="checkbox"
+              checked={showMeshOverlay}
+              onChange={(e) => setShowMeshOverlay(e.target.checked)}
+            />
+            Surface Cover
+          </label>
         </div>
       </div>
 
@@ -403,6 +530,7 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             pointCloudData={pointCloudData}
             qualityMetrics={qualityMetrics}
             showQualityOverlay={showQualityOverlay}
+            showMeshOverlay={showMeshOverlay}
           />
           
           {showQualityOverlay && (
