@@ -95,81 +95,64 @@ const CameraController: React.FC<{
     console.log('- center:', center);
     console.log('- size:', size);
     
-    // Use an async IIFE to handle the async operations
-    (async () => {
-      try {
-        // Create a Three.js Box3 for fitToBox method
-        const box3 = new THREE.Box3(
-          new THREE.Vector3(bounds!.min[0], bounds!.min[1], bounds!.min[2]),
-          new THREE.Vector3(bounds!.max[0], bounds!.max[1], bounds!.max[2])
-        );
+    // Calculate optimal distance manually to avoid two-step movement
+    const calculateOptimalDistance = (objectSize: number, fov: number = 60) => {
+      // Convert FOV to radians and calculate distance needed to fit object with padding
+      const fovRad = (fov * Math.PI) / 180;
+      const padding = 1.2; // 20% padding
+      return (objectSize * padding) / (2 * Math.tan(fovRad / 2));
+    };
 
-        // First, fit the entire object in view
-        await controls.fitToBox(box3, true, {
-          paddingTop: 0.1,
-          paddingBottom: 0.1,
-          paddingLeft: 0.1,
-          paddingRight: 0.1
-        });
-
-        // Then adjust for specific view mode
-        let newPosition: [number, number, number];
-        const distance = size * 1.5; // Optimal viewing distance
-        
-        switch (viewMode) {
-          case 'top':
-            newPosition = [center[0], center[1] + distance, center[2]];
-            break;
-          case 'side':
-            newPosition = [center[0] + distance, center[1], center[2]];
-            break;
-          case 'front':
-            newPosition = [center[0], center[1], center[2] + distance];
-            break;
-          default:
-            // For 3D view, use a diagonal position
-            newPosition = [center[0] + distance * 0.7, center[1] + distance * 0.7, center[2] + distance * 0.7];
-        }
-
-        // Apply the specific view position
-        await controls.setLookAt(
-          newPosition[0], newPosition[1], newPosition[2], // camera position
-          center[0], center[1], center[2], // target position
-          true // enable smooth transition
-        );
-        
-        console.log('Camera focused and positioned successfully');
-      } catch (error) {
-        console.error('Error focusing camera:', error);
-        // Fallback to simple setLookAt
-        try {
-          const distance = size * 2;
-          let fallbackPosition: [number, number, number];
-          
-          switch (viewMode) {
-            case 'top':
-              fallbackPosition = [center[0], center[1] + distance, center[2]];
-              break;
-            case 'side':
-              fallbackPosition = [center[0] + distance, center[1], center[2]];
-              break;
-            case 'front':
-              fallbackPosition = [center[0], center[1], center[2] + distance];
-              break;
-            default:
-              fallbackPosition = [center[0] + distance, center[1] + distance, center[2] + distance];
-          }
-          
-          controls.setLookAt(
-            fallbackPosition[0], fallbackPosition[1], fallbackPosition[2],
-            center[0], center[1], center[2],
-            true
-          );
-        } catch (fallbackError) {
-          console.error('Fallback positioning failed:', fallbackError);
-        }
+    try {
+      // Calculate optimal distance for screen filling
+      const optimalDistance = calculateOptimalDistance(size);
+      console.log('Calculated optimal distance:', optimalDistance);
+      console.log('Object size:', size);
+      
+      // Position camera directly at the desired view with optimal distance
+      let newPosition: [number, number, number];
+      
+      switch (viewMode) {
+        case 'top':
+          newPosition = [center[0], center[1] + optimalDistance, center[2]];
+          break;
+        case 'side':
+          newPosition = [center[0] + optimalDistance, center[1], center[2]];
+          break;
+        case 'front':
+          newPosition = [center[0], center[1], center[2] + optimalDistance];
+          break;
+        default:
+          // For 3D view, use a diagonal position at optimal distance
+          const diagonalDistance = optimalDistance / Math.sqrt(3);
+          newPosition = [
+            center[0] + diagonalDistance, 
+            center[1] + diagonalDistance, 
+            center[2] + diagonalDistance
+          ];
       }
-    })();
+
+      console.log('Single-step camera movement to:', newPosition);
+      console.log('Looking at center:', center);
+      
+      // Single smooth movement to the desired position
+      controls.setLookAt(
+        newPosition[0], newPosition[1], newPosition[2], // camera position
+        center[0], center[1], center[2], // target position  
+        true // enable smooth transition
+      );
+      
+      // Debug final camera state
+      setTimeout(() => {
+        console.log('Final camera position:', controls.camera.position);
+        console.log('Final camera target:', controls.getTarget(new THREE.Vector3()));
+        console.log('Final distance from target:', controls.distance);
+      }, 1000);
+      
+      console.log('Camera positioned successfully with single smooth movement');
+    } catch (error) {
+      console.error('Error positioning camera:', error);
+    }
     
   }, [viewMode, pointCloudData, controlsRef]);
 
@@ -185,6 +168,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
   const { scene } = useThree();
 
   useEffect(() => {
+    console.log('PointCloud useEffect triggered, vertices length:', pointCloudData.vertices?.length);
     if (!pointCloudData.vertices.length) return;
 
     // Validate and clean vertex data (vertices come in groups of 3: x, y, z)
@@ -255,6 +239,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
     });
 
     if (pointsRef.current) {
+      console.log('Updating PointCloud geometry and material');
       // Dispose old geometry and material
       if (pointsRef.current.geometry) {
         pointsRef.current.geometry.dispose();
@@ -265,6 +250,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
       
       pointsRef.current.geometry = geometry;
       pointsRef.current.material = material;
+      console.log('PointCloud updated successfully');
     }
 
     return () => {
@@ -406,6 +392,8 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             makeDefault
             position={getInitialCameraPosition()}
             fov={60}
+            near={0.1}
+            far={10000}
           />
           
           <ambientLight intensity={0.6} />
