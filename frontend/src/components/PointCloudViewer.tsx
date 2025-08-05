@@ -346,9 +346,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
 
   useFrame(({ camera }) => {
     if (pointsRef.current) {
-      pointsRef.current.rotation.y += 0.005;
-      
-      // Dynamic point size based on camera distance
+      // Dynamic point size based on camera distance (no rotation)
       const material = pointsRef.current.material as THREE.PointsMaterial;
       if (material && material.size !== undefined) {
         // Calculate distance from camera to object center
