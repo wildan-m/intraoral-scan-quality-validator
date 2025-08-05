@@ -2,28 +2,28 @@ import fs from 'fs';
 import { PointCloud } from './QualityAnalyzer';
 
 export class PointCloudProcessor {
-  async parseFile(filePath: string, extension: string): Promise<PointCloud> {
+  async parseFile(filePath: string, extension: string, maxPoints?: number): Promise<PointCloud> {
     console.log(`Parsing ${extension} file: ${filePath}`);
 
     switch (extension) {
       case '.stl':
-        return this.parseSTL(filePath);
+        return this.parseSTL(filePath, maxPoints);
       case '.ply':
-        return this.parsePLY(filePath);
+        return this.parsePLY(filePath, maxPoints);
       case '.obj':
-        return this.parseOBJ(filePath);
+        return this.parseOBJ(filePath, maxPoints);
       default:
         throw new Error(`Unsupported file format: ${extension}`);
     }
   }
 
-  private async parseSTL(filePath: string): Promise<PointCloud> {
+  private async parseSTL(filePath: string, maxPoints?: number): Promise<PointCloud> {
     const buffer = fs.readFileSync(filePath);
     
     if (this.isAsciiSTL(buffer)) {
-      return this.parseAsciiSTL(buffer.toString());
+      return this.parseAsciiSTL(buffer.toString(), maxPoints);
     } else {
-      return this.parseBinarySTL(buffer);
+      return this.parseBinarySTL(buffer, maxPoints);
     }
   }
 
@@ -32,7 +32,7 @@ export class PointCloudProcessor {
     return header === 'solid';
   }
 
-  private parseAsciiSTL(content: string): PointCloud {
+  private parseAsciiSTL(content: string, maxPoints?: number): PointCloud {
     const vertices: number[] = [];
     const normals: number[] = [];
     const lines = content.split('\n');
@@ -56,10 +56,10 @@ export class PointCloudProcessor {
       }
     }
 
-    return this.createPointCloudWithMetadata(vertices, undefined, normals);
+    return this.createPointCloudWithMetadata(vertices, undefined, normals, maxPoints);
   }
 
-  private parseBinarySTL(buffer: Buffer): PointCloud {
+  private parseBinarySTL(buffer: Buffer, maxPoints?: number): PointCloud {
     const vertices: number[] = [];
     const normals: number[] = [];
     
@@ -86,10 +86,10 @@ export class PointCloudProcessor {
       offset += 2; // Skip attribute byte count
     }
 
-    return this.createPointCloudWithMetadata(vertices, undefined, normals);
+    return this.createPointCloudWithMetadata(vertices, undefined, normals, maxPoints);
   }
 
-  private async parsePLY(filePath: string): Promise<PointCloud> {
+  private async parsePLY(filePath: string, maxPoints?: number): Promise<PointCloud> {
     const buffer = fs.readFileSync(filePath);
     const content = buffer.toString();
     const lines = content.split('\n');
@@ -124,13 +124,13 @@ export class PointCloudProcessor {
     }
 
     if (isBinary) {
-      return this.parseBinaryPLY(buffer, vertexCount, hasColors, headerEndIndex);
+      return this.parseBinaryPLY(buffer, vertexCount, hasColors, headerEndIndex, maxPoints);
     } else {
-      return this.parseAsciiPLY(lines, headerEndIndex, vertexCount, hasColors);
+      return this.parseAsciiPLY(lines, headerEndIndex, vertexCount, hasColors, maxPoints);
     }
   }
 
-  private parseAsciiPLY(lines: string[], startIndex: number, vertexCount: number, hasColors: boolean): PointCloud {
+  private parseAsciiPLY(lines: string[], startIndex: number, vertexCount: number, hasColors: boolean, maxPoints?: number): PointCloud {
     const vertices: number[] = [];
     const colors: number[] = [];
 
@@ -150,10 +150,10 @@ export class PointCloudProcessor {
       }
     }
 
-    return this.createPointCloudWithMetadata(vertices, hasColors ? colors : undefined);
+    return this.createPointCloudWithMetadata(vertices, hasColors ? colors : undefined, undefined, maxPoints);
   }
 
-  private parseBinaryPLY(buffer: Buffer, vertexCount: number, hasColors: boolean, headerEndIndex: number): PointCloud {
+  private parseBinaryPLY(buffer: Buffer, vertexCount: number, hasColors: boolean, headerEndIndex: number, maxPoints?: number): PointCloud {
     const vertices: number[] = [];
     const colors: number[] = [];
     
@@ -181,10 +181,10 @@ export class PointCloudProcessor {
       offset += vertexSize;
     }
 
-    return this.createPointCloudWithMetadata(vertices, hasColors ? colors : undefined);
+    return this.createPointCloudWithMetadata(vertices, hasColors ? colors : undefined, undefined, maxPoints);
   }
 
-  private async parseOBJ(filePath: string): Promise<PointCloud> {
+  private async parseOBJ(filePath: string, maxPoints?: number): Promise<PointCloud> {
     const content = fs.readFileSync(filePath, 'utf8');
     const lines = content.split('\n');
     const vertices: number[] = [];
@@ -200,23 +200,53 @@ export class PointCloudProcessor {
       }
     }
 
-    return this.createPointCloudWithMetadata(vertices);
+    return this.createPointCloudWithMetadata(vertices, undefined, undefined, maxPoints);
   }
 
-  private createPointCloudWithMetadata(vertices: number[], colors?: number[], normals?: number[]): PointCloud {
-    const pointCount = vertices.length / 3;
+  private createPointCloudWithMetadata(vertices: number[], colors?: number[], normals?: number[], maxPoints?: number): PointCloud {
+    const originalPointCount = vertices.length / 3;
     
-    if (pointCount === 0) {
+    if (originalPointCount === 0) {
       throw new Error('No valid vertices found in file');
     }
+
+    // Simplify large point clouds for better performance
+    let simplifiedVertices = vertices;
+    let simplifiedColors = colors;
+    let simplifiedNormals = normals;
+    
+    const MAX_POINTS = maxPoints || 5000; // Default to 5K points for fast processing
+    if (originalPointCount > MAX_POINTS) {
+      console.log(`Simplifying point cloud: ${originalPointCount} -> ${MAX_POINTS} points`);
+      const step = Math.ceil(originalPointCount / MAX_POINTS);
+      
+      simplifiedVertices = [];
+      if (colors) simplifiedColors = [];
+      if (normals) simplifiedNormals = [];
+      
+      for (let i = 0; i < vertices.length; i += step * 3) {
+        simplifiedVertices.push(vertices[i], vertices[i + 1], vertices[i + 2]);
+        if (colors && simplifiedColors) {
+          simplifiedColors.push(colors[i], colors[i + 1], colors[i + 2]);
+        }
+        if (normals && simplifiedNormals) {
+          simplifiedNormals.push(normals[i], normals[i + 1], normals[i + 2]);
+        }
+      }
+    }
+
+    const finalVertices = simplifiedVertices;
+    const finalColors = simplifiedColors;
+    const finalNormals = simplifiedNormals;
+    const pointCount = finalVertices.length / 3;
 
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
 
-    for (let i = 0; i < vertices.length; i += 3) {
-      const x = vertices[i];
-      const y = vertices[i + 1];
-      const z = vertices[i + 2];
+    for (let i = 0; i < finalVertices.length; i += 3) {
+      const x = finalVertices[i];
+      const y = finalVertices[i + 1];
+      const z = finalVertices[i + 2];
 
       minX = Math.min(minX, x);
       minY = Math.min(minY, y);
@@ -226,16 +256,17 @@ export class PointCloudProcessor {
       maxZ = Math.max(maxZ, z);
     }
 
-    if (!colors) {
-      colors = this.generateQualityColors(vertices);
+    let processedColors = finalColors;
+    if (!processedColors) {
+      processedColors = this.generateQualityColors(finalVertices);
     }
 
-    console.log(`Processed point cloud: ${pointCount} points, bounds: [${minX.toFixed(2)}, ${minY.toFixed(2)}, ${minZ.toFixed(2)}] to [${maxX.toFixed(2)}, ${maxY.toFixed(2)}, ${maxZ.toFixed(2)}]`);
+    console.log(`Processed point cloud: ${originalPointCount} -> ${pointCount} points, bounds: [${minX.toFixed(2)}, ${minY.toFixed(2)}, ${minZ.toFixed(2)}] to [${maxX.toFixed(2)}, ${maxY.toFixed(2)}, ${maxZ.toFixed(2)}]`);
 
     return {
-      vertices,
-      colors,
-      normals,
+      vertices: finalVertices,
+      colors: processedColors,
+      normals: finalNormals,
       metadata: {
         pointCount,
         bounds: {

@@ -20,6 +20,7 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [processingQuality, setProcessingQuality] = useState<'fast' | 'balanced' | 'high'>('fast');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const socketRef = useRef<Socket | null>(null);
 
@@ -74,6 +75,14 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
       const formData = new FormData();
       formData.append('scanFile', file);
       formData.append('socketId', socketRef.current?.id || '');
+      
+      // Add processing quality parameter
+      const maxPointsMap = {
+        fast: 5000,
+        balanced: 20000,
+        high: 50000
+      };
+      formData.append('maxPoints', maxPointsMap[processingQuality].toString());
 
       const response = await fetch('http://localhost:3001/api/upload-scan', {
         method: 'POST',
@@ -161,6 +170,53 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
         <div className="file-info">
           <p>Supported formats: STL, PLY, OBJ</p>
           <p>Maximum file size: 50MB</p>
+        </div>
+      </div>
+      
+      <div className="processing-quality">
+        <h4>Processing Quality</h4>
+        <div className="quality-options">
+          <label className={`quality-option ${processingQuality === 'fast' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="processingQuality"
+              value="fast"
+              checked={processingQuality === 'fast'}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+            />
+            <div className="option-content">
+              <span className="option-title">⚡ Fast</span>
+              <span className="option-desc">5K points • Quick preview</span>
+            </div>
+          </label>
+          
+          <label className={`quality-option ${processingQuality === 'balanced' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="processingQuality"
+              value="balanced"
+              checked={processingQuality === 'balanced'}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+            />
+            <div className="option-content">
+              <span className="option-title">⚖️ Balanced</span>
+              <span className="option-desc">20K points • Good detail</span>
+            </div>
+          </label>
+          
+          <label className={`quality-option ${processingQuality === 'high' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="processingQuality"
+              value="high"
+              checked={processingQuality === 'high'}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+            />
+            <div className="option-content">
+              <span className="option-title">🎯 High</span>
+              <span className="option-desc">50K points • Full detail</span>
+            </div>
+          </label>
         </div>
       </div>
 

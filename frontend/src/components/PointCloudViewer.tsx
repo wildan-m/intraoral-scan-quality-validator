@@ -12,16 +12,79 @@ interface PointCloudProps {
 }
 
 const CameraController: React.FC<{ 
-  position: [number, number, number];
-  target: [number, number, number];
-}> = ({ position, target }) => {
-  const { camera } = useThree();
+  viewMode: string;
+  pointCloudData: PointCloudData;
+}> = ({ viewMode, pointCloudData }) => {
+  const { camera, controls } = useThree();
   
   useEffect(() => {
-    camera.position.set(position[0], position[1], position[2]);
-    camera.lookAt(target[0], target[1], target[2]);
-    camera.updateProjectionMatrix();
-  }, [camera, position, target]);
+    if (!controls || !pointCloudData.metadata?.bounds) return;
+    
+    // Type assertion for OrbitControls
+    const orbitControls = controls as any;
+    
+    const bounds = pointCloudData.metadata.bounds;
+    const center = [
+      (bounds.max[0] + bounds.min[0]) / 2,
+      (bounds.max[1] + bounds.min[1]) / 2,
+      (bounds.max[2] + bounds.min[2]) / 2,
+    ];
+
+    const size = Math.max(
+      bounds.max[0] - bounds.min[0],
+      bounds.max[1] - bounds.min[1],
+      bounds.max[2] - bounds.min[2]
+    );
+
+    let newPosition: [number, number, number];
+    
+    switch (viewMode) {
+      case 'top':
+        newPosition = [center[0], center[1] + size * 2, center[2]];
+        break;
+      case 'side':
+        newPosition = [center[0] + size * 2, center[1], center[2]];
+        break;
+      case 'front':
+        newPosition = [center[0], center[1], center[2] + size * 2];
+        break;
+      default:
+        newPosition = [center[0] + size, center[1] + size, center[2] + size];
+    }
+
+    // Animate camera transition
+    const startPosition = camera.position.clone();
+    const endPosition = new THREE.Vector3(...newPosition);
+    const targetPosition = new THREE.Vector3(...center);
+
+    let progress = 0;
+    const duration = 1000; // 1 second
+    const startTime = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      progress = Math.min(elapsed / duration, 1);
+      
+      // Smooth easing
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      
+      camera.position.lerpVectors(startPosition, endPosition, easedProgress);
+      
+      if (orbitControls.target) {
+        orbitControls.target.copy(targetPosition);
+      }
+      
+      if (orbitControls.update) {
+        orbitControls.update();
+      }
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+
+    animate();
+  }, [camera, controls, viewMode, pointCloudData]);
 
   return null;
 };
@@ -37,24 +100,51 @@ const PointCloud: React.FC<PointCloudProps> = ({
   useEffect(() => {
     if (!pointCloudData.vertices.length) return;
 
+    // Validate and clean vertex data
+    const validVertices = pointCloudData.vertices.filter(v => !isNaN(v) && isFinite(v));
+    if (validVertices.length === 0) {
+      console.warn('No valid vertices found in point cloud data');
+      return;
+    }
+
     const geometry = new THREE.BufferGeometry();
-    const vertices = new Float32Array(pointCloudData.vertices);
+    const vertices = new Float32Array(validVertices);
     geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
 
-    if (pointCloudData.colors && pointCloudData.colors.length > 0) {
-      const colors = new Float32Array(pointCloudData.colors);
+    // Handle colors with validation
+    const hasValidColors = pointCloudData.colors && 
+                          pointCloudData.colors.length > 0 && 
+                          pointCloudData.colors.every(c => !isNaN(c) && isFinite(c));
+
+    if (hasValidColors && pointCloudData.colors) {
+      const validColors = pointCloudData.colors.filter(c => !isNaN(c) && isFinite(c));
+      const colors = new Float32Array(validColors);
       geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     }
 
-    geometry.computeBoundingSphere();
+    // Only compute bounding sphere if we have valid positions
+    try {
+      geometry.computeBoundingSphere();
+    } catch (error) {
+      console.warn('Failed to compute bounding sphere:', error);
+    }
 
+    // Create material with proper color handling
     const material = new THREE.PointsMaterial({
       size: 0.05,
-      vertexColors: pointCloudData.colors ? true : false,
-      color: pointCloudData.colors ? undefined : 0x4CAF50,
+      vertexColors: hasValidColors,
+      ...(hasValidColors ? {} : { color: 0x4CAF50 }) // Only set color if not using vertex colors
     });
 
     if (pointsRef.current) {
+      // Dispose old geometry and material
+      if (pointsRef.current.geometry) {
+        pointsRef.current.geometry.dispose();
+      }
+      if (pointsRef.current.material) {
+        (pointsRef.current.material as THREE.Material).dispose();
+      }
+      
       pointsRef.current.geometry = geometry;
       pointsRef.current.material = material;
     }
@@ -110,7 +200,7 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
   const [showQualityOverlay, setShowQualityOverlay] = useState(true);
   const [viewMode, setViewMode] = useState<'3d' | 'top' | 'side' | 'front'>('3d');
 
-  const getCameraPosition = (): [number, number, number] => {
+  const getInitialCameraPosition = (): [number, number, number] => {
     const bounds = pointCloudData.metadata?.bounds;
     if (!bounds) return [0, 0, 10];
 
@@ -126,27 +216,7 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
       bounds.max[2] - bounds.min[2]
     );
 
-    switch (viewMode) {
-      case 'top':
-        return [center[0], center[1] + size * 2, center[2]];
-      case 'side':
-        return [center[0] + size * 2, center[1], center[2]];
-      case 'front':
-        return [center[0], center[1], center[2] + size * 2];
-      default:
-        return [center[0] + size, center[1] + size, center[2] + size];
-    }
-  };
-
-  const getCameraTarget = (): [number, number, number] => {
-    const bounds = pointCloudData.metadata?.bounds;
-    if (!bounds) return [0, 0, 0];
-
-    return [
-      (bounds.max[0] + bounds.min[0]) / 2,
-      (bounds.max[1] + bounds.min[1]) / 2,
-      (bounds.max[2] + bounds.min[2]) / 2,
-    ];
+    return [center[0] + size, center[1] + size, center[2] + size];
   };
 
   const getGradeColor = (grade: string) => {
@@ -206,13 +276,8 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
         <Canvas>
           <PerspectiveCamera
             makeDefault
-            position={getCameraPosition()}
+            position={getInitialCameraPosition()}
             fov={60}
-          />
-          
-          <CameraController 
-            position={getCameraPosition()}
-            target={getCameraTarget()}
           />
           
           <ambientLight intensity={0.6} />
@@ -232,7 +297,13 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             enablePan={true}
             enableZoom={true}
             enableRotate={true}
-            target={getCameraTarget()}
+            enableDamping={true}
+            dampingFactor={0.05}
+          />
+          
+          <CameraController 
+            viewMode={viewMode}
+            pointCloudData={pointCloudData}
           />
           
           <gridHelper args={[20, 20, '#444444', '#666666']} />
