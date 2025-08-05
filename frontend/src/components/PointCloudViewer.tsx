@@ -414,26 +414,66 @@ const PointCloud: React.FC<PointCloudProps> = ({
   );
 };
 
-const QualityOverlay: React.FC<{ qualityMetrics: QualityMetrics | null }> = ({ 
-  qualityMetrics 
-}) => {
+const QualityOverlay: React.FC<{ 
+  qualityMetrics: QualityMetrics | null;
+  pointCloudData: PointCloudData;
+}> = ({ qualityMetrics, pointCloudData }) => {
   if (!qualityMetrics) return null;
+
+  // Calculate original bounds to transform quality overlay positions
+  const originalBounds = pointCloudData.metadata?.bounds || calculateBounds(pointCloudData.vertices);
+  if (!originalBounds) return null;
+
+  // Transform function to convert original coordinates to normalized coordinates
+  const transformToNormalized = (originalPosition: [number, number, number]) => {
+    const width = originalBounds.max[0] - originalBounds.min[0];
+    const height = originalBounds.max[1] - originalBounds.min[1];
+    const depth = originalBounds.max[2] - originalBounds.min[2];
+    
+    const centerX = (originalBounds.max[0] + originalBounds.min[0]) / 2;
+    const centerY = (originalBounds.max[1] + originalBounds.min[1]) / 2;
+    const centerZ = (originalBounds.max[2] + originalBounds.min[2]) / 2;
+    
+    const maxDimension = Math.max(width, height, depth);
+    const targetSize = 10;
+    const scaleFactor = targetSize / maxDimension;
+    
+    // Apply same transformation as normalization
+    let normalizedX = (originalPosition[0] - centerX) * scaleFactor;
+    let normalizedY = (originalPosition[1] - centerY) * scaleFactor;
+    let normalizedZ = (originalPosition[2] - centerZ) * scaleFactor;
+    
+    // Position on ground plane
+    const minYScaled = (originalBounds.min[1] - centerY) * scaleFactor;
+    normalizedY -= minYScaled;
+    
+    return [normalizedX, normalizedY, normalizedZ] as [number, number, number];
+  };
 
   return (
     <>
-      {qualityMetrics.coverage.gaps.map((gap, index) => (
-        <mesh key={index} position={gap.position}>
-          <sphereGeometry args={[gap.size * 0.1, 8, 8]} />
-          <meshBasicMaterial 
-            color={
-              gap.severity === 'critical' ? '#ff4444' : 
-              gap.severity === 'moderate' ? '#ff8800' : '#ffaa00'
-            } 
-            transparent 
-            opacity={0.6} 
-          />
-        </mesh>
-      ))}
+      {qualityMetrics.coverage.gaps.map((gap, index) => {
+        const normalizedPosition = transformToNormalized(gap.position);
+        const normalizedSize = gap.size * (10 / Math.max(
+          originalBounds.max[0] - originalBounds.min[0],
+          originalBounds.max[1] - originalBounds.min[1],
+          originalBounds.max[2] - originalBounds.min[2]
+        ));
+        
+        return (
+          <mesh key={index} position={normalizedPosition}>
+            <sphereGeometry args={[normalizedSize * 0.1, 8, 8]} />
+            <meshBasicMaterial 
+              color={
+                gap.severity === 'critical' ? '#ff4444' : 
+                gap.severity === 'moderate' ? '#ff8800' : '#ffaa00'
+              } 
+              transparent 
+              opacity={0.6} 
+            />
+          </mesh>
+        );
+      })}
     </>
   );
 };
@@ -550,7 +590,10 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
           />
           
           {showQualityOverlay && (
-            <QualityOverlay qualityMetrics={qualityMetrics} />
+            <QualityOverlay 
+              qualityMetrics={qualityMetrics} 
+              pointCloudData={pointCloudData}
+            />
           )}
           
           <CameraControls 
