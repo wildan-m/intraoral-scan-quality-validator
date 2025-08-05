@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { PerspectiveCamera, CameraControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { PointCloudData, QualityMetrics } from '../types/ScanTypes';
@@ -45,6 +45,53 @@ const calculateBounds = (vertices: number[]) => {
   };
 };
 
+const normalizeAndPositionObject = (vertices: number[], bounds: { min: [number, number, number]; max: [number, number, number] }) => {
+  const normalizedVertices: number[] = [];
+  
+  // Calculate object dimensions and center
+  const width = bounds.max[0] - bounds.min[0];
+  const height = bounds.max[1] - bounds.min[1];
+  const depth = bounds.max[2] - bounds.min[2];
+  
+  const centerX = (bounds.max[0] + bounds.min[0]) / 2;
+  const centerY = (bounds.max[1] + bounds.min[1]) / 2;
+  const centerZ = (bounds.max[2] + bounds.min[2]) / 2;
+  
+  // Calculate scale factor to fit object in a standard size (e.g., 10 units)
+  const maxDimension = Math.max(width, height, depth);
+  const targetSize = 10; // Standard size for all objects
+  const scaleFactor = targetSize / maxDimension;
+  
+  console.log('Object normalization:', {
+    originalBounds: bounds,
+    dimensions: { width, height, depth },
+    maxDimension,
+    scaleFactor,
+    targetSize
+  });
+  
+  // Transform each vertex: center, scale, and position on ground plane
+  for (let i = 0; i < vertices.length; i += 3) {
+    const x = vertices[i];
+    const y = vertices[i + 1];
+    const z = vertices[i + 2];
+    
+    // Center the object (translate to origin)
+    let normalizedX = (x - centerX) * scaleFactor;
+    let normalizedY = (y - centerY) * scaleFactor;
+    let normalizedZ = (z - centerZ) * scaleFactor;
+    
+    // Position object on ground plane (Y=0 is ground)
+    // Move object so its bottom touches Y=0
+    const minYScaled = (bounds.min[1] - centerY) * scaleFactor;
+    normalizedY -= minYScaled; // Lift object so bottom is at Y=0
+    
+    normalizedVertices.push(normalizedX, normalizedY, normalizedZ);
+  }
+  
+  return normalizedVertices;
+};
+
 const CameraController: React.FC<{ 
   viewMode: string;
   pointCloudData: PointCloudData;
@@ -76,39 +123,27 @@ const CameraController: React.FC<{
       return;
     }
     
-    console.log('CameraController viewMode changed to:', viewMode);
-    console.log('Using bounds:', bounds);
+    // For normalized objects, use standard positioning
+    // All objects are now scaled to fit within 10 units and positioned on ground plane
+    const normalizedSize = 10; // Standard size for all normalized objects
+    const center = [0, 5, 0]; // Center of normalized object (ground at Y=0, object height ~10)
     
-    const center = [
-      (bounds.max[0] + bounds.min[0]) / 2,
-      (bounds.max[1] + bounds.min[1]) / 2,
-      (bounds.max[2] + bounds.min[2]) / 2,
-    ];
-
-    const size = Math.max(
-      bounds.max[0] - bounds.min[0],
-      bounds.max[1] - bounds.min[1],
-      bounds.max[2] - bounds.min[2]
-    );
+    console.log('CameraController viewMode changed to:', viewMode);
+    console.log('Using normalized coordinates - center:', center, 'size:', normalizedSize);
 
     const controls = controlsRef.current;
-    console.log('About to focus on object with bounds:', bounds);
-    console.log('- center:', center);
-    console.log('- size:', size);
     
-    // Calculate optimal distance manually to avoid two-step movement
+    // Calculate optimal distance for normalized objects
     const calculateOptimalDistance = (objectSize: number, fov: number = 60) => {
-      // Convert FOV to radians and calculate distance needed to fit object with padding
       const fovRad = (fov * Math.PI) / 180;
-      const padding = 1.2; // 20% padding
+      const padding = 1.5; // More padding for better view
       return (objectSize * padding) / (2 * Math.tan(fovRad / 2));
     };
 
     try {
       // Calculate optimal distance for screen filling
-      const optimalDistance = calculateOptimalDistance(size);
-      console.log('Calculated optimal distance:', optimalDistance);
-      console.log('Object size:', size);
+      const optimalDistance = calculateOptimalDistance(normalizedSize);
+      console.log('Calculated optimal distance for normalized object:', optimalDistance);
       
       // Position camera directly at the desired view with optimal distance
       let newPosition: [number, number, number];
@@ -125,16 +160,16 @@ const CameraController: React.FC<{
           break;
         default:
           // For 3D view, use a diagonal position at optimal distance
-          const diagonalDistance = optimalDistance / Math.sqrt(3);
+          const diagonalFactor = optimalDistance / Math.sqrt(3);
           newPosition = [
-            center[0] + diagonalDistance, 
-            center[1] + diagonalDistance, 
-            center[2] + diagonalDistance
+            center[0] + diagonalFactor, 
+            center[1] + diagonalFactor, 
+            center[2] + diagonalFactor
           ];
       }
 
-      console.log('Single-step camera movement to:', newPosition);
-      console.log('Looking at center:', center);
+      console.log('Camera movement to normalized position:', newPosition);
+      console.log('Looking at normalized center:', center);
       
       // Single smooth movement to the desired position
       controls.setLookAt(
@@ -168,7 +203,6 @@ const PointCloud: React.FC<PointCloudProps> = ({
 }) => {
   const pointsRef = useRef<THREE.Points>(null);
   const meshRef = useRef<THREE.Mesh>(null);
-  const { scene } = useThree();
 
   useEffect(() => {
     console.log('PointCloud useEffect triggered, vertices length:', pointCloudData.vertices?.length);
@@ -194,8 +228,19 @@ const PointCloud: React.FC<PointCloudProps> = ({
       return;
     }
 
+    // Calculate bounds for normalization and positioning
+    const originalBounds = pointCloudData.metadata?.bounds || calculateBounds(validVertices);
+    if (!originalBounds) {
+      console.warn('Could not calculate bounds for normalization');
+      return;
+    }
+
+    // Normalize and position the object
+    const normalizedVertices = normalizeAndPositionObject(validVertices, originalBounds);
+    console.log('Object normalized and positioned on ground plane');
+
     const geometry = new THREE.BufferGeometry();
-    const vertices = new Float32Array(validVertices);
+    const vertices = new Float32Array(normalizedVertices);
     geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
 
     // Handle colors with validation (colors come in groups of 3: r, g, b)
@@ -234,13 +279,10 @@ const PointCloud: React.FC<PointCloudProps> = ({
       console.warn('Failed to compute bounding sphere:', error);
     }
 
-    // Calculate appropriate point size based on object dimensions
-    const bounds = pointCloudData.metadata?.bounds || calculateBounds(pointCloudData.vertices);
-    const objectSize = bounds ? Math.max(
-      bounds.max[0] - bounds.min[0],
-      bounds.max[1] - bounds.min[1],
-      bounds.max[2] - bounds.min[2]
-    ) : 1;
+    // Calculate appropriate point size based on normalized dimensions
+    // Since objects are now normalized to 10 units, use that for sizing
+    const normalizedSize = 10; // All objects are normalized to this size
+    const objectSize = normalizedSize;
     
     // Dynamic point size that scales with object size and vertex density
     const vertexCount = validVertices.length / 3;
@@ -283,7 +325,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
         
         // Use Delaunay triangulation or convex hull to create surface
         const meshGeometry = new THREE.BufferGeometry();
-        meshGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        meshGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(normalizedVertices), 3));
         
         // Compute normals for proper lighting
         meshGeometry.computeVertexNormals();
@@ -346,31 +388,20 @@ const PointCloud: React.FC<PointCloudProps> = ({
 
   useFrame(({ camera }) => {
     if (pointsRef.current) {
-      // Dynamic point size based on camera distance (no rotation)
+      // Dynamic point size based on camera distance (no rotation) 
       const material = pointsRef.current.material as THREE.PointsMaterial;
       if (material && material.size !== undefined) {
-        // Calculate distance from camera to object center
-        const bounds = pointCloudData.metadata?.bounds || calculateBounds(pointCloudData.vertices);
-        if (bounds) {
-          const center = new THREE.Vector3(
-            (bounds.max[0] + bounds.min[0]) / 2,
-            (bounds.max[1] + bounds.min[1]) / 2,
-            (bounds.max[2] + bounds.min[2]) / 2
-          );
-          
-          const distance = camera.position.distanceTo(center);
-          const objectSize = Math.max(
-            bounds.max[0] - bounds.min[0],
-            bounds.max[1] - bounds.min[1],
-            bounds.max[2] - bounds.min[2]
-          );
-          
-          // Adjust point size based on zoom level (closer = bigger points)
-          const baseSize = objectSize * 0.005; // Increased for STL meshes
-          const scaleFactor = Math.max(0.8, Math.min(5.0, objectSize / distance * 3)); // More aggressive scaling
-          material.size = Math.max(baseSize * scaleFactor, 0.01); // Higher minimum size
-          material.needsUpdate = true;
-        }
+        // For normalized objects, use standard center and size
+        const normalizedCenter = new THREE.Vector3(0, 5, 0); // Center of normalized object
+        const normalizedObjectSize = 10; // All objects normalized to 10 units
+        
+        const distance = camera.position.distanceTo(normalizedCenter);
+        
+        // Adjust point size based on zoom level (closer = bigger points)
+        const baseSize = normalizedObjectSize * 0.005; // Increased for STL meshes
+        const scaleFactor = Math.max(0.8, Math.min(5.0, normalizedObjectSize / distance * 3)); // More aggressive scaling
+        material.size = Math.max(baseSize * scaleFactor, 0.01); // Higher minimum size
+        material.needsUpdate = true;
       }
     }
   });
@@ -431,22 +462,9 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
   };
 
   const getInitialCameraPosition = (): [number, number, number] => {
-    const bounds = pointCloudData.metadata?.bounds;
-    if (!bounds) return [0, 0, 10];
-
-    const center = [
-      (bounds.max[0] + bounds.min[0]) / 2,
-      (bounds.max[1] + bounds.min[1]) / 2,
-      (bounds.max[2] + bounds.min[2]) / 2,
-    ];
-
-    const size = Math.max(
-      bounds.max[0] - bounds.min[0],
-      bounds.max[1] - bounds.min[1],
-      bounds.max[2] - bounds.min[2]
-    );
-
-    return [center[0] + size, center[1] + size, center[2] + size];
+    // For normalized objects, use standard initial position
+    // Objects are centered at origin and scaled to 10 units
+    return [15, 15, 15]; // Position camera at a good 3D viewing angle
   };
 
   const getGradeColor = (grade: string) => {
@@ -546,7 +564,12 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             controlsRef={controlsRef}
           />
           
-          <gridHelper args={[20, 20, '#444444', '#666666']} />
+          {/* Ground plane and grid */}
+          <gridHelper args={[20, 20, '#666666', '#888888']} position={[0, 0, 0]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+            <planeGeometry args={[20, 20]} />
+            <meshBasicMaterial color="#f0f0f0" transparent opacity={0.1} />
+          </mesh>
         </Canvas>
       </div>
 
