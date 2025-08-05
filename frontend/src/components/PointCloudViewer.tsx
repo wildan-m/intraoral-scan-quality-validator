@@ -323,28 +323,64 @@ const PointCloud: React.FC<PointCloudProps> = ({
       try {
         console.log('Creating mesh surface overlay...');
         
-        // Use Delaunay triangulation or convex hull to create surface
-        const meshGeometry = new THREE.BufferGeometry();
+        // Check if this is likely from an STL file (dense point cloud from mesh conversion)
+        const vertexCount = normalizedVertices.length / 3;
+        const isFromSTL = vertexCount > 1000; // STL conversions typically have many vertices
+        
+        let meshGeometry: THREE.BufferGeometry;
+        let meshMaterial: THREE.Material;
+        
+        // Simplified approach: Use the original vertices but with better material settings
+        meshGeometry = new THREE.BufferGeometry();
         meshGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(normalizedVertices), 3));
         
-        // Compute normals for proper lighting
-        meshGeometry.computeVertexNormals();
+        console.log('Creating surface with', normalizedVertices.length / 3, 'vertices');
         
-        // Create a thin, semi-transparent material
-        const meshMaterial = new THREE.MeshLambertMaterial({
-          color: hasValidColors ? 0xffffff : 0x4CAF50,
-          transparent: true,
-          opacity: 0.2,
-          side: THREE.DoubleSide,
-          wireframe: false,
-          vertexColors: hasValidColors
-        });
+        // Try to compute normals, but don't fail if it doesn't work
+        try {
+          meshGeometry.computeVertexNormals();
+          console.log('Vertex normals computed successfully');
+        } catch (error) {
+          console.warn('Could not compute vertex normals:', error);
+        }
+        
+        // Create material with high visibility settings
+        if (isFromSTL) {
+          // For STL files, use wireframe mode for better visibility
+          meshMaterial = new THREE.MeshBasicMaterial({
+            color: 0x4CAF50,
+            transparent: true,
+            opacity: 0.4,
+            side: THREE.DoubleSide,
+            wireframe: true,
+            wireframeLinewidth: 1
+          });
+        } else {
+          // For regular point clouds, use solid surface
+          meshMaterial = new THREE.MeshBasicMaterial({
+            color: hasValidColors ? 0xffffff : 0x4CAF50,
+            transparent: true,
+            opacity: 0.3,
+            side: THREE.DoubleSide,
+            wireframe: false,
+            vertexColors: hasValidColors
+          });
+        }
 
-        // If we have colors, apply them to the mesh as well
+        // Add colors if available
         if (hasValidColors && validColors.length > 0) {
+          console.log('Adding', validColors.length / 3, 'vertex colors');
           const meshColors = new Float32Array(validColors);
           meshGeometry.setAttribute('color', new THREE.BufferAttribute(meshColors, 3));
         }
+        
+        console.log('Mesh material created:', {
+          isFromSTL,
+          hasValidColors,
+          opacity: meshMaterial.opacity,
+          transparent: meshMaterial.transparent,
+          vertexColors: hasValidColors
+        });
 
         if (meshRef.current) {
           // Dispose old mesh geometry and material
@@ -358,7 +394,14 @@ const PointCloud: React.FC<PointCloudProps> = ({
           meshRef.current.geometry = meshGeometry;
           meshRef.current.material = meshMaterial;
           meshRef.current.visible = true;
+          
+          // Debug mesh properties
           console.log('Mesh surface overlay created successfully');
+          console.log('Mesh visible:', meshRef.current.visible);
+          console.log('Mesh position:', meshRef.current.position);
+          console.log('Mesh scale:', meshRef.current.scale);
+          console.log('Geometry vertices:', meshGeometry.attributes.position?.count);
+          console.log('Material opacity:', meshMaterial.opacity);
         }
         
         return () => {
