@@ -20,7 +20,7 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [processingQuality, setProcessingQuality] = useState<'fast' | 'balanced' | 'high'>('fast');
+  const [processingQuality, setProcessingQuality] = useState<'fast' | 'balanced' | 'high' | 'full'>('fast');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const socketRef = useRef<Socket | null>(null);
 
@@ -80,7 +80,8 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
       const maxPointsMap = {
         fast: 5000,
         balanced: 20000,
-        high: 50000
+        high: 50000,
+        full: 0 // 0 means no limit
       };
       formData.append('maxPoints', maxPointsMap[processingQuality].toString());
 
@@ -182,7 +183,7 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
               name="processingQuality"
               value="fast"
               checked={processingQuality === 'fast'}
-              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high' | 'full')}
             />
             <div className="option-content">
               <span className="option-title">⚡ Fast</span>
@@ -196,7 +197,7 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
               name="processingQuality"
               value="balanced"
               checked={processingQuality === 'balanced'}
-              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high' | 'full')}
             />
             <div className="option-content">
               <span className="option-title">⚖️ Balanced</span>
@@ -210,11 +211,25 @@ export const ScanUploader: React.FC<ScanUploaderProps> = ({
               name="processingQuality"
               value="high"
               checked={processingQuality === 'high'}
-              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high')}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high' | 'full')}
             />
             <div className="option-content">
               <span className="option-title">🎯 High</span>
-              <span className="option-desc">50K points • Full detail</span>
+              <span className="option-desc">50K points • High detail</span>
+            </div>
+          </label>
+          
+          <label className={`quality-option ${processingQuality === 'full' ? 'selected' : ''}`}>
+            <input
+              type="radio"
+              name="processingQuality"
+              value="full"
+              checked={processingQuality === 'full'}
+              onChange={(e) => setProcessingQuality(e.target.value as 'fast' | 'balanced' | 'high' | 'full')}
+            />
+            <div className="option-content">
+              <span className="option-title">🔬 Full Detail</span>
+              <span className="option-desc">No limit • Maximum quality</span>
             </div>
           </label>
         </div>

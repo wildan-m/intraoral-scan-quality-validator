@@ -210,13 +210,15 @@ export class PointCloudProcessor {
       throw new Error('No valid vertices found in file');
     }
 
-    // Simplify large point clouds for better performance
+    // Simplify large point clouds for better performance (unless unlimited)
     let simplifiedVertices = vertices;
     let simplifiedColors = colors;
     let simplifiedNormals = normals;
     
     const MAX_POINTS = maxPoints || 5000; // Default to 5K points for fast processing
-    if (originalPointCount > MAX_POINTS) {
+    
+    // If maxPoints is 0, it means no limit (full detail mode)
+    if (maxPoints !== 0 && originalPointCount > MAX_POINTS) {
       console.log(`Simplifying point cloud: ${originalPointCount} -> ${MAX_POINTS} points`);
       const step = Math.ceil(originalPointCount / MAX_POINTS);
       
@@ -233,6 +235,8 @@ export class PointCloudProcessor {
           simplifiedNormals.push(normals[i], normals[i + 1], normals[i + 2]);
         }
       }
+    } else if (maxPoints === 0) {
+      console.log(`Full detail mode: processing all ${originalPointCount} points`);
     }
 
     const finalVertices = simplifiedVertices;

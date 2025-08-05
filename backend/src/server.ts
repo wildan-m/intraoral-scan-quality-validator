@@ -62,7 +62,9 @@ app.post('/api/upload-scan', upload.single('scanFile'), async (req, res) => {
       });
     }
 
-    const maxPoints = parseInt(req.body.maxPoints) || 5000; // Default to 5K for fast processing
+    // Handle maxPoints properly - 0 means no limit (full detail)
+    const maxPointsParam = req.body.maxPoints;
+    const maxPoints = maxPointsParam !== undefined ? parseInt(maxPointsParam) : 5000;
     const pointCloud = await pointCloudProcessor.parseFile(filePath, fileExtension, maxPoints);
     
     if (socketId) {

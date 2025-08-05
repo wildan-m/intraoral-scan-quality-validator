@@ -1,6 +1,6 @@
 import { PointCloud } from './QualityAnalyzer';
 export declare class PointCloudProcessor {
-    parseFile(filePath: string, extension: string): Promise<PointCloud>;
+    parseFile(filePath: string, extension: string, maxPoints?: number): Promise<PointCloud>;
     private parseSTL;
     private isAsciiSTL;
     private parseAsciiSTL;

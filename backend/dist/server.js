@@ -20,7 +20,7 @@ const io = new socket_io_1.Server(server, {
         methods: ["GET", "POST"]
     }
 });
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3001;
 app.use((0, cors_1.default)());
 app.use(express_1.default.json());
 const upload = (0, multer_1.default)({
@@ -57,7 +57,10 @@ app.post('/api/upload-scan', upload.single('scanFile'), async (req, res) => {
                 stage: 'parsing'
             });
         }
-        const pointCloud = await pointCloudProcessor.parseFile(filePath, fileExtension);
+        // Handle maxPoints properly - 0 means no limit (full detail)
+        const maxPointsParam = req.body.maxPoints;
+        const maxPoints = maxPointsParam !== undefined ? parseInt(maxPointsParam) : 5000;
+        const pointCloud = await pointCloudProcessor.parseFile(filePath, fileExtension, maxPoints);
         if (socketId) {
             io.to(socketId).emit('processing-update', {
                 stage: 'analyzing',
