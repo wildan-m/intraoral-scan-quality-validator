@@ -261,8 +261,8 @@ const PointCloud: React.FC<PointCloudProps> = ({
             !isNaN(b) && isFinite(b)) {
           validColors.push(r, g, b);
         } else {
-          // Use default color for invalid entries
-          validColors.push(0.3, 0.7, 0.3); // Default green
+          // Use default bright color for invalid entries
+          validColors.push(0.0, 1.0, 0.0); // Bright green
         }
       }
       
@@ -286,7 +286,7 @@ const PointCloud: React.FC<PointCloudProps> = ({
     
     // Dynamic point size that scales with object size and vertex density
     const vertexCount = validVertices.length / 3;
-    const basePointSize = Math.max(objectSize * 0.005, 0.02); // Increased base size for STL meshes
+    const basePointSize = Math.max(objectSize * 0.02, 0.08); // Much larger base size for better visibility
     
     console.log('Point cloud sizing:', {
       objectSize,
@@ -300,7 +300,9 @@ const PointCloud: React.FC<PointCloudProps> = ({
       size: basePointSize,
       sizeAttenuation: false, // Keep points same screen size regardless of distance
       vertexColors: hasValidColors,
-      ...(hasValidColors ? {} : { color: 0x4CAF50 }) // Only set color if not using vertex colors
+      transparent: true,
+      opacity: 0.9, // Slight transparency for better depth perception
+      ...(hasValidColors ? {} : { color: 0x00FF00 }) // Brighter green for better visibility
     });
 
     if (pointsRef.current) {
@@ -441,9 +443,9 @@ const PointCloud: React.FC<PointCloudProps> = ({
         const distance = camera.position.distanceTo(normalizedCenter);
         
         // Adjust point size based on zoom level (closer = bigger points)
-        const baseSize = normalizedObjectSize * 0.005; // Increased for STL meshes
-        const scaleFactor = Math.max(0.8, Math.min(5.0, normalizedObjectSize / distance * 3)); // More aggressive scaling
-        material.size = Math.max(baseSize * scaleFactor, 0.01); // Higher minimum size
+        const baseSize = normalizedObjectSize * 0.02; // Much larger base size
+        const scaleFactor = Math.max(1.5, Math.min(8.0, normalizedObjectSize / distance * 4)); // More aggressive scaling
+        material.size = Math.max(baseSize * scaleFactor, 0.05); // Much higher minimum size
         material.needsUpdate = true;
       }
     }
@@ -613,7 +615,7 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
       </div>
 
       <div className="canvas-container">
-        <Canvas>
+        <Canvas style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)' }}>
           <PerspectiveCamera
             makeDefault
             position={getInitialCameraPosition()}
@@ -622,8 +624,9 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             far={10000}
           />
           
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[10, 10, 5]} intensity={0.8} />
+          <ambientLight intensity={0.8} />
+          <directionalLight position={[10, 10, 5]} intensity={1.2} />
+          <directionalLight position={[-10, 5, -5]} intensity={0.4} /> {/* Additional lighting for better visibility */}
           
           <PointCloud
             pointCloudData={pointCloudData}
@@ -650,11 +653,11 @@ export const PointCloudViewer: React.FC<PointCloudViewerProps> = ({
             controlsRef={controlsRef}
           />
           
-          {/* Ground plane and grid */}
-          <gridHelper args={[20, 20, '#666666', '#888888']} position={[0, 0, 0]} />
+          {/* Ground plane and grid with better contrast */}
+          <gridHelper args={[20, 20, '#333333', '#555555']} position={[0, 0, 0]} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
             <planeGeometry args={[20, 20]} />
-            <meshBasicMaterial color="#f0f0f0" transparent opacity={0.1} />
+            <meshBasicMaterial color="#222222" transparent opacity={0.15} />
           </mesh>
         </Canvas>
       </div>
